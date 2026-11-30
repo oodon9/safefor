@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &6649173011634345221
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 137.3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.202
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      propertyPath: m_Name
+      value: Pete_Walking
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6451547314857808479}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4723680747179331794}
+  m_SourcePrefab: {fileID: 100100000, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+--- !u!1 &5802873216139094100 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+  m_PrefabInstance: {fileID: 6649173011634345221}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6451547314857808479
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5802873216139094100}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: 9d116744d3d242d4e8ed7067c6d81138, type: 3}
+  m_Controller: {fileID: 9100000, guid: 8a4a93f6c0e7205428e0f849da5eac69, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &4723680747179331794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5802873216139094100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ffe910d7c9d75a4cb2b71b5d66b0dbd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CrosswalkWalker
+  currentNode: {fileID: 0}
+  moveSpeed: 1.8
+  turnSpeed: 8
+  reachDistance: 0.2
+  startDelay: 0.1
