@@ -14,6 +14,41 @@ public class CprSpotPractice : MonoBehaviour
     public bool requirePressEToOpen = true;   // true: 환자 근처에서 E키로 열기 / false: 캔버스 활성화 시 바로 시작
     public TextMeshProUGUI promptText;        // 환자 근처에 갔을 때 띄울 "[E] 심폐소생술(CPR) 시작" 안내 문구(선택)
 
+    [Header("119 신고 & 전기충격기 요청 선택지(1, 2, 3)")]
+    public GameObject choicePanel;            // CPR 인트로 전에 띄울 메시지 선택 패널
+    public TextMeshProUGUI choicePromptText;  // 선택 상황 안내 문구(예: "주변 사람에게 어떤 요청을 할까요?")
+    public Button choice1Button;              // 선택지 1 버튼
+    public Button choice2Button;              // 선택지 2 버튼
+    public Button choice3Button;              // 선택지 3 버튼
+    public TextMeshProUGUI choice1Label;      // 선택지 1 텍스트
+    public TextMeshProUGUI choice2Label;      // 선택지 2 텍스트
+    public TextMeshProUGUI choice3Label;      // 선택지 3 텍스트
+    public bool enableNumberKeys123 = true;   // 키보드 1, 2, 3 키로도 선택 가능하게 할지 여부
+
+    [TextArea(2, 3)]
+    public string choice1Text = "1. 주변 분, 119에 신고하고 근처 자동심장충격기(AED)를 가져다주세요!";
+    [TextArea(2, 3)]
+    public string choice2Text = "2. 일단 제가 먼저 지켜보다가 숨을 안 쉬면 그때 천천히 신고할게요.";
+    [TextArea(2, 3)]
+    public string choice3Text = "3. 주변 분은 그냥 가던 길 가시고 저 혼자 다 처리하겠습니다.";
+
+    [Tooltip("각 선택지 고른 뒤 구급차가 도착하기까지 걸리는 시간(초)")]
+    public float choice1AmbulanceSeconds = 20f;
+    public float choice2AmbulanceSeconds = 30f;
+    public float choice3AmbulanceSeconds = 40f;
+
+    [TextArea(1, 2)]
+    public string choice1Feedback = "빠르고 정확한 지시! 구급차가 20초 뒤 도착합니다.";
+    [TextArea(1, 2)]
+    public string choice2Feedback = "신고가 늦어졌습니다. 구급차가 30초 뒤 도착합니다.";
+    [TextArea(1, 2)]
+    public string choice3Feedback = "도움 요청이 없어 구급차 도착이 40초 걸립니다.";
+
+    [Header("구급차 도착 타이머 & 상태바 연결")]
+    public TextMeshProUGUI ambulanceTimerText; // 예: "구급차 도착까지 18초"
+    public Image ambulanceProgressBar;        // 구급차 도착까지 줄어드는 상태바(Image Type = Filled)
+    public float postChoiceDelay = 1.0f;      // 선택 후 인트로로 넘어가기 전 짧은 안내 대기 시간(초)
+
     [Header("기본 UI 연결")]
     public GameObject cprCanvas;              // E키로 열거나 닫을 CprPracticeCanvas
     public GameObject cprPanel;               // 본 게임 패널(CprPanel) - 인트로 3초 동안 끄고 시작 시 켜기
@@ -30,21 +65,21 @@ public class CprSpotPractice : MonoBehaviour
     public float introCountdownSeconds = 3f;  // 시작 전 대기 시간(기본 3초)
 
     [Header("실시간 HUD 연결")]
-    public TextMeshProUGUI countText;         // 왼쪽 위: 누른 횟수 (n / 30)
+    public TextMeshProUGUI countText;         // 왼쪽 위: 누적 압박 횟수 표시
     public TextMeshProUGUI liveScoreText;     // 오른쪽 위: Good / Miss / 잘못된위치 횟수
 
     [Header("결과 화면 연결")]
-    public GameObject resultPanel;            // 30회 클릭 완료 후 띄울 결과 패널
+    public GameObject resultPanel;            // 구급차 도착 후 띄울 결과 패널
     public TextMeshProUGUI resultText;        // 결과 요약 문구
 
     [Header("연출 UI & 사운드 연결 (선택)")]
     public RectTransform pulseRing;           // 클릭 성공 시 퍼져나가는 파동 이미지
     public TextMeshProUGUI feedbackText;      // 클릭/놓침 시 띄울 짧은 피드백 문구
-    public Image progressFill;                // 30회 진행도 게이지 바
+    public Image progressFill;                // 구급차 도착 진행률 게이지 바(선택)
     public AudioSource audioSource;           // 효과음 재생용 AudioSource
     public AudioClip hitClip;                 // 명치 클릭 성공 효과음
     public AudioClip missClip;                // 잘못된 위치 또는 시간 초과 효과음
-    public AudioClip clearClip;               // 30회 완료 효과음
+    public AudioClip clearClip;               // 구급차 도착 완료 효과음
 
     [Header("심장박동선(ECG) 연출")]
     public RectTransform ecgPulseContainer;   // ChestArea 뒤에 둘 심전도 펄스 영역
@@ -55,7 +90,6 @@ public class CprSpotPractice : MonoBehaviour
     public float ecgDuration = 0.75f;         // 화면 왼쪽 끝에서 오른쪽 끝까지 지나가는 시간(초)
 
     [Header("게임 규칙")]
-    public int targetCycles = 30;             // 완료 기준 클릭 횟수(정확 압박 + 잘못된 위치 = 30)
     public float shrinkDuration = 2.0f;       // 1회 축소 시간(초)
     public float startScale = 1.5f;           // 시작 크기 배율
     public float minScale = 0.35f;            // 최소 크기 배율
@@ -81,14 +115,21 @@ public class CprSpotPractice : MonoBehaviour
 
     private int goodCount = 0;                // 정확 압박 횟수
     private int wrongSpotCount = 0;           // 잘못된 위치 클릭 횟수
-    private int missCount = 0;                // 시간 초과 횟수 (30회 카운트/합산 미포함)
+    private int missCount = 0;                // 시간 초과 횟수
+    private int selectedChoiceIndex = 0;      // 1, 2, 3 중 선택한 번호
 
     private int TotalClicks => goodCount + wrongSpotCount;
 
     private float elapsed = 0f;
+    private float ambulanceTotalDuration = 30f;
+    private float ambulanceRemaining = 30f;
+
+    private bool isChoiceActive = false;
+    private bool isChoiceTransitioning = false;
     private bool isIntroActive = false;
     private bool isResultShown = false;
 
+    private Coroutine choiceTransitionRoutine;
     private Coroutine introRoutine;
     private Coroutine handPressRoutine;
     private Coroutine chestBumpRoutine;
@@ -133,8 +174,34 @@ public class CprSpotPractice : MonoBehaviour
         if (introPanel != null)
             introPanel.SetActive(false);
 
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+
         if (promptText != null)
             promptText.gameObject.SetActive(false);
+
+        BindChoiceButtons();
+    }
+
+    private void BindChoiceButtons()
+    {
+        if (choice1Button != null)
+        {
+            choice1Button.onClick.RemoveAllListeners();
+            choice1Button.onClick.AddListener(() => SelectChoice(1));
+        }
+
+        if (choice2Button != null)
+        {
+            choice2Button.onClick.RemoveAllListeners();
+            choice2Button.onClick.AddListener(() => SelectChoice(2));
+        }
+
+        if (choice3Button != null)
+        {
+            choice3Button.onClick.RemoveAllListeners();
+            choice3Button.onClick.AddListener(() => SelectChoice(3));
+        }
     }
 
     void OnEnable()
@@ -192,21 +259,8 @@ public class CprSpotPractice : MonoBehaviour
             resultPanel.SetActive(false);
         if (introPanel != null)
             introPanel.SetActive(false);
-    }
-
-    private void EnterGameplayPanel()
-    {
-        if (introPanel != null)
-            introPanel.SetActive(false);
-
-        if (cprPanel != null)
-            cprPanel.SetActive(true);
-
-        elapsed = 0f;
-        ApplyShrinkScale(startScale);
-        isIntroActive = false;
-        introRoutine = null;
-        UpdateGuideText("링이 줄어들기 전에 가슴 중앙(명치)을 클릭하세요!");
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
     }
 
     public void ResetMiniGame()
@@ -218,14 +272,139 @@ public class CprSpotPractice : MonoBehaviour
         goodCount = 0;
         wrongSpotCount = 0;
         missCount = 0;
+        selectedChoiceIndex = 0;
         elapsed = 0f;
+
+        ambulanceTotalDuration = choice2AmbulanceSeconds;
+        ambulanceRemaining = ambulanceTotalDuration;
+
         isResultShown = false;
         isIntroActive = false;
+        isChoiceTransitioning = false;
+        isChoiceActive = false;
 
         ApplyShrinkScale(startScale);
-        UpdateProgressUI();
+        UpdateAmbulanceUI();
         UpdateHudUI();
 
+        if (cprPanel != null)
+            cprPanel.SetActive(false);
+
+        if (choicePanel != null)
+        {
+            OpenChoiceStage();
+        }
+        else
+        {
+            StartIntroStage();
+        }
+    }
+
+    private void OpenChoiceStage()
+    {
+        isChoiceActive = true;
+        isChoiceTransitioning = false;
+        isIntroActive = false;
+
+        if (choicePanel != null)
+            choicePanel.SetActive(true);
+
+        if (introPanel != null)
+            introPanel.SetActive(false);
+
+        if (cprPanel != null)
+            cprPanel.SetActive(false);
+
+        if (choicePromptText != null)
+            choicePromptText.text = "쓰러진 환자를 발견했습니다! 가장 알맞은 대응을 선택하세요.";
+
+        if (choice1Label != null)
+            choice1Label.text = choice1Text;
+
+        if (choice2Label != null)
+            choice2Label.text = choice2Text;
+
+        if (choice3Label != null)
+            choice3Label.text = choice3Text;
+
+        SetChoiceButtonsInteractable(true);
+        UpdateGuideText("119 신고 및 전기충격기 요청 메시지를 선택하세요.");
+    }
+
+    private void SetChoiceButtonsInteractable(bool interactable)
+    {
+        if (choice1Button != null) choice1Button.interactable = interactable;
+        if (choice2Button != null) choice2Button.interactable = interactable;
+        if (choice3Button != null) choice3Button.interactable = interactable;
+    }
+
+    public void SelectChoice(int optionIndex)
+    {
+        if (!isChoiceActive || isChoiceTransitioning)
+            return;
+
+        selectedChoiceIndex = optionIndex;
+        isChoiceTransitioning = true;
+        SetChoiceButtonsInteractable(false);
+
+        float arrivalSec;
+        string feedbackMsg;
+
+        switch (optionIndex)
+        {
+            case 1:
+                arrivalSec = Mathf.Max(3f, choice1AmbulanceSeconds);
+                feedbackMsg = choice1Feedback;
+                break;
+            case 2:
+                arrivalSec = Mathf.Max(3f, choice2AmbulanceSeconds);
+                feedbackMsg = choice2Feedback;
+                break;
+            case 3:
+            default:
+                arrivalSec = Mathf.Max(3f, choice3AmbulanceSeconds);
+                feedbackMsg = choice3Feedback;
+                break;
+        }
+
+        ambulanceTotalDuration = arrivalSec;
+        ambulanceRemaining = arrivalSec;
+        UpdateAmbulanceUI();
+
+        if (choicePromptText != null)
+            choicePromptText.text = feedbackMsg;
+
+        UpdateGuideText(feedbackMsg);
+
+        if (choiceTransitionRoutine != null)
+            StopCoroutine(choiceTransitionRoutine);
+
+        choiceTransitionRoutine = StartCoroutine(TransitionToIntroAfterChoice());
+    }
+
+    private IEnumerator TransitionToIntroAfterChoice()
+    {
+        float waitTime = Mathf.Max(0.2f, postChoiceDelay);
+        float timer = 0f;
+
+        while (timer < waitTime)
+        {
+            timer += Time.deltaTime;
+            yield return null;
+        }
+
+        isChoiceActive = false;
+        isChoiceTransitioning = false;
+        choiceTransitionRoutine = null;
+
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+
+        StartIntroStage();
+    }
+
+    private void StartIntroStage()
+    {
         if (introPanel != null && introCountdownSeconds > 0f)
         {
             isIntroActive = true;
@@ -274,6 +453,25 @@ public class CprSpotPractice : MonoBehaviour
         EnterGameplayPanel();
     }
 
+    private void EnterGameplayPanel()
+    {
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+
+        if (introPanel != null)
+            introPanel.SetActive(false);
+
+        if (cprPanel != null)
+            cprPanel.SetActive(true);
+
+        elapsed = 0f;
+        ApplyShrinkScale(startScale);
+        isIntroActive = false;
+        introRoutine = null;
+        UpdateAmbulanceUI();
+        UpdateGuideText("구급차가 도착할 때까지 링이 줄어들기 전에 가슴 중앙(명치)을 클릭하세요!");
+    }
+
     void Update()
     {
         if (playerTransform == null && Camera.main != null)
@@ -307,6 +505,21 @@ public class CprSpotPractice : MonoBehaviour
         if (promptText != null)
             promptText.gameObject.SetActive(false);
 
+        // 1. 119 신고 / 전기충격기 요청 선택 단계(1, 2, 3)
+        if (isChoiceActive)
+        {
+            if (enableNumberKeys123 && !isChoiceTransitioning && Keyboard.current != null)
+            {
+                if (Keyboard.current.digit1Key.wasPressedThisFrame || Keyboard.current.numpad1Key.wasPressedThisFrame)
+                    SelectChoice(1);
+                else if (Keyboard.current.digit2Key.wasPressedThisFrame || Keyboard.current.numpad2Key.wasPressedThisFrame)
+                    SelectChoice(2);
+                else if (Keyboard.current.digit3Key.wasPressedThisFrame || Keyboard.current.numpad3Key.wasPressedThisFrame)
+                    SelectChoice(3);
+            }
+            return;
+        }
+
         Vector2 mousePos = Vector2.zero;
         bool clickedThisFrame = false;
 
@@ -321,6 +534,7 @@ public class CprSpotPractice : MonoBehaviour
             handCursor.position = mousePos;
         }
 
+        // 2. 구급차 도착 후 결과 화면
         if (isResultShown)
         {
             if (ePressed)
@@ -331,20 +545,33 @@ public class CprSpotPractice : MonoBehaviour
             return;
         }
 
+        // 3. 시작 전 3초 인트로 카운트다운 중에는 본 게임 진행 대기
         if (isIntroActive)
             return;
 
+        // 4. 구급차 도착 타이머 및 상태바 감소(도착할 때까지 CPR 계속 진행)
+        ambulanceRemaining = Mathf.Max(0f, ambulanceRemaining - Time.deltaTime);
+        UpdateAmbulanceUI();
+
+        if (ambulanceRemaining <= 0f)
+        {
+            FinishByAmbulanceArrival();
+            return;
+        }
+
+        // 5. 클릭 판정 (구급차가 도착할 때까지 횟수 제한 없이 계속 진행)
         if (clickedThisFrame && targetZone != null)
         {
             HandleDirectClick(mousePos);
-            if (isResultShown) return;
         }
 
+        // 6. 링 축소 진행
         elapsed += Time.deltaTime;
         float t = shrinkDuration > 0f ? Mathf.Clamp01(elapsed / shrinkDuration) : 1f;
         float currentScale = Mathf.Lerp(startScale, minScale, t);
         ApplyShrinkScale(currentScale);
 
+        // 7. 시간 초과 시 Miss 증가
         if (t >= 1f)
         {
             missCount++;
@@ -353,8 +580,20 @@ public class CprSpotPractice : MonoBehaviour
             UpdateHudUI();
             PlayClip(missClip);
             ShowFeedback("MISS!", dangerColor);
-            UpdateGuideText("시간 안에 누르지 못해 MISS! 다시 명치를 클릭하세요.");
+            UpdateGuideText("시간 안에 누르지 못해 MISS! 구급차 도착까지 계속 압박하세요.");
         }
+    }
+
+    private void FinishByAmbulanceArrival()
+    {
+        if (isResultShown) return;
+
+        isResultShown = true;
+        ApplyShrinkScale(startScale);
+        PlayClip(clearClip != null ? clearClip : hitClip);
+        ShowFeedback("구급차 도착!", safeColor);
+        UpdateGuideText("구급차가 도착했습니다! [E] 키를 눌러 결과 화면을 닫으세요.");
+        ShowResultScreen();
     }
 
     private void HandleDirectClick(Vector2 clickScreenPos)
@@ -382,34 +621,42 @@ public class CprSpotPractice : MonoBehaviour
             goodCount++;
             PlayPulseEffect();
             PlayEcgBeat();
+            PlayClip(hitClip);
+            ShowFeedback("GOOD!", safeColor);
+            UpdateGuideText("정확한 위치입니다! 구급차 도착까지 리듬에 맞춰 계속 누르세요.");
         }
         else
         {
             wrongSpotCount++;
-        }
-
-        UpdateProgressUI();
-        UpdateHudUI();
-
-        if (TotalClicks >= targetCycles)
-        {
-            isResultShown = true;
-            PlayClip(clearClip != null ? clearClip : (isGood ? hitClip : missClip));
-            ShowFeedback("RESULT", safeColor);
-            UpdateGuideText("[E] 키를 눌러 결과 화면을 닫으세요.");
-            ShowResultScreen();
-        }
-        else if (isGood)
-        {
-            PlayClip(hitClip);
-            ShowFeedback("GOOD!", safeColor);
-            UpdateGuideText("정확한 위치입니다! 리듬에 맞춰 계속 누르세요.");
-        }
-        else
-        {
             PlayClip(missClip);
             ShowFeedback("잘못된 위치!", wrongSpotColor);
             UpdateGuideText("잘못된 위치입니다! 가슴 중앙을 클릭하세요.");
+        }
+
+        UpdateHudUI();
+    }
+
+    private void UpdateAmbulanceUI()
+    {
+        float ratio = ambulanceTotalDuration > 0f
+            ? Mathf.Clamp01(ambulanceRemaining / ambulanceTotalDuration)
+            : 0f;
+
+        int secondsLeft = Mathf.CeilToInt(ambulanceRemaining);
+
+        if (ambulanceTimerText != null)
+        {
+            ambulanceTimerText.text = $"구급차 도착까지 {secondsLeft}초";
+        }
+
+        if (ambulanceProgressBar != null)
+        {
+            ambulanceProgressBar.fillAmount = ratio;
+        }
+
+        if (progressFill != null)
+        {
+            progressFill.fillAmount = ratio;
         }
     }
 
@@ -508,7 +755,7 @@ public class CprSpotPractice : MonoBehaviour
     {
         if (countText != null)
         {
-            countText.text = $"누른 횟수: {TotalClicks} / {targetCycles}";
+            countText.text = $"총 압박 횟수: {TotalClicks}회";
         }
 
         if (liveScoreText != null)
@@ -530,8 +777,9 @@ public class CprSpotPractice : MonoBehaviour
             resultText.richText = true;
 
             resultText.text =
-                $"<size=135%><color=#22C55E>CPR 실습 결과 ({TotalClicks}/{targetCycles})</color></size>\n" +
-                $"<size=85%><color=#FFFFFF>정확 압박(Good): {goodCount}회\n" +
+                $"<size=135%><color=#22C55E>구급차 도착! CPR 실습 결과 (총 {TotalClicks}회)</color></size>\n" +
+                $"<size=85%><color=#FFFFFF>선택한 대응: {selectedChoiceIndex}번 (도착 소요 {ambulanceTotalDuration:0}초)\n" +
+                $"정확 압박(Good): {goodCount}회\n" +
                 $"잘못된 위치: {wrongSpotCount}회\n" +
                 $"Miss: {missCount}회</color>\n" +
                 $"<color=#9CA3AF>[E] 키를 눌러 닫기</color></size>";
@@ -683,12 +931,6 @@ public class CprSpotPractice : MonoBehaviour
     {
         if (audioSource != null && clip != null)
             audioSource.PlayOneShot(clip);
-    }
-
-    private void UpdateProgressUI()
-    {
-        if (progressFill != null && targetCycles > 0)
-            progressFill.fillAmount = Mathf.Clamp01((float)TotalClicks / targetCycles);
     }
 
     private void UpdateGuideText(string message)
